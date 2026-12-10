@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { Loading } from '@/components/request-state';
 import { RequireLogin } from '@/components/require-login';
 import { ReportBrowser } from '@/components/report-browser';
 import { useCampus } from '@/lib/store';
@@ -14,7 +16,9 @@ export default function MyPostsPage() {
             Create a post
           </Link>
         </div>
-        <ReportBrowser key={session?.id} mine compact />
+        <Suspense fallback={<Loading />}>
+          <ReportBrowser key={session?.id} mine />
+        </Suspense>
       </div>
     </RequireLogin>
   );

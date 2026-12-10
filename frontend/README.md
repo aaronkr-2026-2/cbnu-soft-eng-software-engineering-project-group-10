@@ -29,7 +29,8 @@ use the reviewed Tung implementation until the branches are merged.
   cursor pagination. Filters live in the URL and survive navigation.
 - Create, edit, recover/reopen and confirm deletion of owned reports.
 - Select, preview, upload and remove photos, including progress and failures.
-  Reports save first; photos are uploaded from the report detail screen.
+  Select up to three photos when publishing a report. The report saves first,
+  then the photos upload. You can also add or remove photos from the detail page.
 - Inbox, private message history, older-page loading and safe send retries.
 - Authenticated SSE refresh events, reconnect backoff and REST recovery across
   missed pages. Streams pause while the browser tab is hidden.
@@ -79,6 +80,17 @@ and outstanding checks. Test traces/screenshots are ignored and may contain
 disposable credentials; do not publish them.
 
 ## Scope
+
+Browse items supports optional "Occurred from" and "Occurred to" date filters.
+They filter the date an item was lost or found, including both endpoints, and
+combine with keyword, type, status, category and location. Filters persist in the
+URL and reset pagination when changed. Clear filters also clears both dates.
+The backend must support occurred_from/occurred_to before deploying this UI.
+
+API failures distinguish connection errors, timeouts, rate limits and server
+errors. A server-provided reference ID is shown for unexpected errors so support
+can correlate it with backend logs. Requests are not automatically retried:
+after a timeout, check whether a write completed before submitting again.
 
 This is a demo MVP. Profile editing, password recovery, email/student verification,
 moderation, read receipts, chat attachments and notification badges are not exposed

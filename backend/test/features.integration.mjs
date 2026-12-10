@@ -157,6 +157,32 @@ await test('reports, images and private conversations', async (t) => {
       },
     );
     const report = reports[0];
+    await t.test('inclusive occurrence dates compose with search and pagination', async () => {
+      const middle = await create({ occurred_on: '2026-01-02' });
+      const last = await create({ occurred_on: '2026-01-03' });
+      const baseQuery = '/reports?q=' + prefix;
+      const exact = await req('GET', baseQuery + '&occurred_from=2026-01-02&occurred_to=2026-01-02');
+      assert.deepEqual(exact.items.map((r) => r.id), [middle.id]);
+      const bounded = baseQuery + '&occurred_from=2026-01-02&occurred_to=2026-01-03&limit=1';
+      const first = await req('GET', bounded);
+      assert.equal(first.items[0].id, last.id);
+      assert.ok(first.next_cursor);
+      const second = await req('GET', bounded + '&cursor=' + first.next_cursor);
+      assert.equal(second.items[0].id, middle.id);
+      assert.equal(second.next_cursor, null);
+      assert.equal((await req('GET', baseQuery + '&occurred_to=2026-01-01')).items.length, 1);
+      assert.equal((await req('GET', baseQuery + '&occurred_from=2026-01-04')).items.length, 0);
+      const mine = await req('GET', '/me/reports?occurred_from=2026-01-02&occurred_to=2026-01-02', undefined, owner.token);
+      assert.deepEqual(mine.items.map((r) => r.id), [middle.id]);
+      for (const query of [
+        'occurred_from=2026-02-30', 'occurred_to=2099-01-01',
+        'occurred_from=2026-01-03&occurred_to=2026-01-01',
+        'occurred_from=', 'occurred_to=2026-01-01&occurred_to=2026-01-02',
+      ]) await req('GET', '/reports?' + query, undefined, null, 400);
+      // Later feature scenarios operate on the original report only.
+      await req('DELETE', '/reports/' + middle.id, undefined, owner.token);
+      await req('DELETE', '/reports/' + last.id, undefined, owner.token);
+    });
     await t.test(
       'owner permissions, state transitions and filters',
       async () => {

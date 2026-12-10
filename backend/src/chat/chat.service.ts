@@ -63,8 +63,16 @@ export class ChatService {
     params.push(limit + 1);
     const rows = await this.db.pool.query(
       `SELECT c.id,c.report_id,c.created_at,r.title AS report_title,(r.deleted_at IS NOT NULL) AS report_deleted,
+   participant.full_name AS other_participant_name,
    to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_time
    FROM conversations c JOIN conversation_members m ON m.conversation_id=c.id JOIN reports r ON r.id=c.report_id
+   LEFT JOIN LATERAL (
+     SELECT s.full_name
+     FROM conversation_members other_member
+     JOIN students s ON s.user_id=other_member.user_id
+     WHERE other_member.conversation_id=c.id AND other_member.user_id<>m.user_id
+     ORDER BY other_member.user_id LIMIT 1
+   ) participant ON true
    WHERE m.user_id=$1 ${condition} ORDER BY c.created_at DESC,c.id DESC LIMIT $${params.length}`,
       params,
     );

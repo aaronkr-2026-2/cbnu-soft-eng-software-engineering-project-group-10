@@ -38,6 +38,11 @@ function Rooms() {
             className="card-base block p-5 hover:border-blue-300"
           >
             <h2 className="break-words font-bold">{room.report_title}</h2>
+            {room.other_participant_name && (
+              <p className="mt-1 break-words text-sm font-medium text-slate-700">
+                With {room.other_participant_name}
+              </p>
+            )}
             <p className="mt-2 text-sm text-slate-500">
               {room.report_deleted
                 ? 'Report deleted · Read-only history'

@@ -8,10 +8,21 @@ export class HealthController {
   }
   @Get('ready') async ready() {
     try {
-      await this.db.pool.query('SELECT 1');
+      const { rows } = await this.db.pool.query<{ ready: boolean }>(
+        `SELECT bool_and(to_regclass(name) IS NOT NULL) AS ready
+         FROM unnest($1::text[]) AS required(name)`,
+        [[
+          'users', 'students', 'auth_sessions', 'categories', 'locations',
+          'reports', 'report_images', 'conversations', 'conversation_members',
+          'messages',
+        ]],
+      );
+      if (rows[0]?.ready !== true) {
+        throw new Error('Required application tables are missing');
+      }
       return { status: 'ok' };
     } catch {
-      throw new ServiceUnavailableException('Database unavailable');
+      throw new ServiceUnavailableException('Database not ready');
     }
   }
 }

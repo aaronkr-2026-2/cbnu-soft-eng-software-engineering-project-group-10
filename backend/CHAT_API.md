@@ -14,7 +14,8 @@ deleted reports return 404. Concurrent retries do not create duplicate rooms.
 
 GET /conversations?limit=20&cursor=... -> {items,next_cursor}. Returns only the
 caller's rooms, newest creation first (created_at + ID). Each row includes id,
-report_id, created_at, report_title, report_deleted. It is not sorted by last message.
+report_id, created_at, report_title, report_deleted, and other_participant_name
+(the other member's name, or null if unavailable). The list is ordered by creation time.
 
 GET /conversations/:id/messages?limit=20&cursor=... -> {items,next_cursor}.
 Returns newest messages first; frontend may reverse items for display. Pagination

@@ -35,6 +35,7 @@ export type Conversation = {
   created_at: string;
   report_title: string;
   report_deleted: boolean;
+  other_participant_name?: string | null;
 };
 export type Message = {
   id: string;

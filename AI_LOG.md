@@ -190,3 +190,51 @@ navigation race, which was fixed using URL-only filter updates and pending-searc
 feedback. Initial test locators also needed correction to distinguish application
 alerts from Next.js route announcements. No user acceptance or deployment is
 claimed by these automated checks.
+
+## Deployment diagnostics and frontend error feedback — 2026-11-16
+
+**Request:** Review and improve both frontend and backend after the deployment
+issues, leaving GitHub pushes to the user.
+
+**Changes:** Readiness checks now require all ten application tables, preventing
+a database connection alone from reporting a healthy application before migration.
+Unexpected backend errors receive a generated reference ID and a fixed diagnostic
+category without logging raw SQL, credentials or request data. Frontend error
+messages distinguish timeouts from connection failures and display validated
+reference IDs for support. Writes are not automatically retried.
+
+**Validation:** Backend build, lint and 34 unit tests passed. Frontend lint,
+production build and six targeted Playwright checks passed across desktop and
+mobile. Restored missing backend dependencies using the existing lockfile.
+Readiness tests mock database results; no cloud deployment or production account
+creation was performed. The table check does not validate columns or indexes.
+LOCAL_DAILY_PLAN.md remains ignored. No commit or push was performed.
+
+## Occurrence-date search filters — 2026-11-18
+
+**Request:** Continue adding useful functionality to the MVP.
+
+**Changes:** Added inclusive occurred_from/occurred_to query parameters to public
+and account-scoped report lists. The API validates calendar dates, future dates,
+repeated parameters and reversed ranges. Browse items now offers two date inputs,
+persists filters in the URL, resets pagination on changes and supports clearing
+the range. Existing keyword/type/status/category/location filters still compose
+with the dates. No schema migration is required. Deploy the backend before the
+frontend because older API versions reject the new query parameters.
+
+**Security maintenance:** The build and npm audit reported GHSA-mfr8-8qww-v76h
+for Next.js 16.4.3. Updated Next.js and eslint-config-next to the compatible
+16.4.6 patch; dependency verification is recorded below.
+
+**Backend validation:** Build, lint and 34 unit tests passed. The feature
+integration suite passed all 10 tests against a dedicated local PostgreSQL test
+database, including exact-day boundaries, open-ended ranges, cursor pagination,
+account scoping and invalid dates. Fixtures were cleaned by the suite and the
+temporary PostgreSQL process was stopped. No production data was changed.
+
+**Frontend validation:** Lint and production build passed on Next.js 16.4.6.
+Playwright: 20 passed across desktop/mobile, with two opt-in live-backend tests
+skipped. The new date-filter scenario verifies URL restoration, clearing,
+pagination reset and blocking reversed ranges. Runtime npm audit reports zero
+vulnerabilities; npm install still reports seven moderate findings in development
+dependencies. No commit, push or deployment was performed.

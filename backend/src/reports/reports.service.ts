@@ -46,8 +46,14 @@ export class ReportsService {
       'category_id',
       'location_id',
       'q',
+      'occurred_from',
+      'occurred_to',
     ]);
     const { limit, cursor } = pagination(q);
+    const from = q.occurred_from === undefined ? undefined : date(q.occurred_from, 'occurred_from');
+    const to = q.occurred_to === undefined ? undefined : date(q.occurred_to, 'occurred_to');
+    if (from && to && from > to)
+      throw new BadRequestException('From date must not be after to date');
     const params: unknown[] = [];
     const where = ['r.deleted_at IS NULL'];
     const bind = (value: unknown) => {
@@ -63,6 +69,8 @@ export class ReportsService {
       if (q[key] !== undefined)
         where.push(`r.${key}=${bind(uuid(q[key], key))}`);
     if (owner) where.push(`r.author_id=${bind(owner)}`);
+    if (from) where.push(`r.occurred_on>=${bind(from)}::date`);
+    if (to) where.push(`r.occurred_on<=${bind(to)}::date`);
     if (q.q !== undefined)
       where.push(
         `to_tsvector('simple',r.title||' '||r.description) @@ plainto_tsquery('simple',${bind(text(q.q, 'q', 100))})`,

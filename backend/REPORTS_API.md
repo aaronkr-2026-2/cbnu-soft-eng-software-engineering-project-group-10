@@ -21,6 +21,12 @@ List query parameters (unknown/repeated/empty invalid parameters return 400):
 | status | open or recovered |
 | category_id / location_id | UUID |
 | q | trimmed non-empty keyword string, maximum 100 characters |
+| occurred_from / occurred_to | optional inclusive occurrence-date bounds, YYYY-MM-DD, 1900-01-01 through today in Asia/Seoul; from must not exceed to |
+
+Example: `/reports?report_type=lost&occurred_from=2026-10-01&occurred_to=2026-10-28`.
+Either date can be supplied alone. These bounds filter `occurred_on`, not the
+publication timestamp, and also work on authenticated `/me/reports`. Date changes
+must reset the pagination cursor. No schema migration is needed for these filters.
 
 Filters combine with AND. Search is PostgreSQL simple full-text search across
 Title + description using parameterized plainto_tsquery: words, not arbitrary SQL,

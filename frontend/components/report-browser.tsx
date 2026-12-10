@@ -25,7 +25,7 @@ function ReportResults({
         <div role="status" className="card-base p-12 text-center">
           <h2 className="text-xl font-bold">No reports found</h2>
           <p className="mt-3 text-slate-500">
-            {mine
+            {mine && !query
               ? 'Your published reports will appear here.'
               : 'Try another keyword or clear the filters.'}
           </p>
@@ -51,7 +51,7 @@ function ReportResults({
     </div>
   );
 }
-function FilteredReports() {
+function FilteredReports({ mine }: { mine: boolean }) {
   const params = useSearchParams();
   const pathname = usePathname();
   const q = params.get('q') || '';
@@ -69,11 +69,20 @@ function FilteredReports() {
     'status',
     'category_id',
     'location_id',
+    'occurred_from',
+    'occurred_to',
   ]) {
     const value = params.get(name);
     if (value) query.set(name, value);
   }
   const serialized = query.toString();
+  const reportType = params.get('report_type') === 'found' ? 'found' : 'lost';
+  const publicQuery = new URLSearchParams(serialized);
+  publicQuery.set('report_type', reportType);
+  const resultsQuery = mine ? serialized : publicQuery.toString();
+  const from = params.get('occurred_from') || '';
+  const to = params.get('occurred_to') || '';
+  const reversedDates = Boolean(from && to && from > to);
   function change(name: string, value: string) {
     const next = new URLSearchParams(serialized);
     if (value) next.set(name, value);
@@ -93,6 +102,29 @@ function FilteredReports() {
   }, [search, q, serialized, pathname]);
   return (
     <>
+      {!mine && (
+        <nav aria-label="Report type" className="mb-6 flex gap-3">
+          {(['lost', 'found'] as const).map((type) => {
+            const next = new URLSearchParams(serialized);
+            next.set('report_type', type);
+            return (
+              <a
+                key={type}
+                href={`${pathname}?${next}`}
+                aria-current={reportType === type ? 'page' : undefined}
+                className={reportType === type ? 'btn-primary' : 'btn-secondary'}
+                onClick={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  change('report_type', type);
+                }}
+              >
+                {type === 'lost' ? 'Lost items' : 'Found items'}
+              </a>
+            );
+          })}
+        </nav>
+      )}
       <div className="card-base mb-8 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
         <label className="text-sm font-semibold">
           Keyword
@@ -104,7 +136,7 @@ function FilteredReports() {
             placeholder="Search title and description"
           />
         </label>
-        <label className="text-sm font-semibold">
+        {mine && <label className="text-sm font-semibold">
           Report type
           <select
             className="input-base mt-2"
@@ -115,7 +147,7 @@ function FilteredReports() {
             <option value="lost">Lost</option>
             <option value="found">Found</option>
           </select>
-        </label>
+        </label>}
         <label className="text-sm font-semibold">
           Status
           <select
@@ -148,10 +180,27 @@ function FilteredReports() {
             </select>
           </label>
         ))}
+        {(['occurred_from', 'occurred_to'] as const).map((name) => (
+          <label key={name} className="text-sm font-semibold">
+            {name === 'occurred_from' ? 'Occurred from' : 'Occurred to'}
+            <input
+              type="date"
+              className="input-base mt-2"
+              min="1900-01-01"
+              value={params.get(name) || ''}
+              onChange={(e) => change(name, e.target.value)}
+              aria-invalid={reversedDates}
+              aria-describedby={reversedDates ? 'date-range-error' : 'date-range-hint'}
+            />
+          </label>
+        ))}
+        <p id="date-range-hint" className="text-sm text-slate-500 sm:col-span-2 lg:col-span-3">
+          Filter by the day an item was lost or found. Both dates are included.
+        </p>
         <button
           onClick={() => {
             setSearch('');
-            window.history.replaceState(null, '', pathname);
+            window.history.replaceState(null, '', !mine && reportType === 'found' ? `${pathname}?report_type=found` : pathname);
           }}
           className="btn-secondary self-end"
         >
@@ -161,7 +210,11 @@ function FilteredReports() {
       {catalogs.error && (
         <RequestError message={catalogs.error} retry={catalogs.retry} />
       )}
-      {search.trim() !== q ? <Loading label="Updating search..."/> : <ReportResults key={serialized} query={serialized} />}
+      {reversedDates ? (
+        <p id="date-range-error" role="alert" className="mb-6 text-sm text-rose-700">
+          From date must not be after to date.
+        </p>
+      ) : search.trim() !== q ? <Loading label="Updating search..."/> : <ReportResults key={resultsQuery} query={resultsQuery} mine={mine} />}
     </>
   );
 }
@@ -172,5 +225,5 @@ export function ReportBrowser({
   compact?: boolean;
   mine?: boolean;
 }) {
-  return compact ? <ReportResults query="" mine={mine} /> : <FilteredReports />;
+  return compact ? <ReportResults query="" mine={mine} /> : <FilteredReports mine={mine} />;
 }

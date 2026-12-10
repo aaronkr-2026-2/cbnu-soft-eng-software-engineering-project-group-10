@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import Image from 'next/image';
+import Link from 'next/link';
 import './globals.css';
 import { CampusProvider } from '@/lib/store';
 import { SiteHeader } from '@/components/site-header';
@@ -40,6 +42,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             {children}
           </main>
           <SiteFooter />
+          <Link
+            href="/"
+            aria-label="Return to the CampusFind homepage"
+            className="fixed bottom-4 left-4 z-40 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md"
+          >
+            <Image src="/campusfind-logo.png" alt="" width={36} height={36} unoptimized />
+          </Link>
         </CampusProvider>
       </body>
     </html>

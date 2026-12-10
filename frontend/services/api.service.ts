@@ -107,15 +107,23 @@ export async function logout(token: string): Promise<void> {
 
 export function apiError(error: unknown): string {
   if (axios.isAxiosError(error)) {
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')
+      return 'The request timed out. The service may be waking up. Wait a moment and check whether your action completed before trying again.';
     if (error.response?.status === 429)
       return 'Too many requests. Wait a minute before trying again.';
-    if (error.response && error.response.status >= 500)
-      return 'The server is unavailable. Please try again later.';
+    if (error.response && error.response.status >= 500) {
+      const requestId: unknown = error.response.data?.requestId;
+      const reference = typeof requestId === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)
+        ? ` Reference: ${requestId}.` : '';
+      return `The server could not complete your request. Please try again later.${reference}`;
+    }
     const message: unknown = error.response?.data?.message;
     if (typeof message === 'string') return message;
-    if (Array.isArray(message)) return message.join(', ');
+    if (Array.isArray(message) && message.every((item) => typeof item === 'string'))
+      return message.join(', ');
     if (!error.response)
-      return 'Cannot connect to the backend. Check that it is running.';
+      return 'Cannot reach the service. Check your connection and try again shortly. If this continues, contact support with the page URL.';
   }
   return error instanceof Error && !axios.isAxiosError(error)
     ? error.message

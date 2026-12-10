@@ -21,8 +21,8 @@ export function choice(value: unknown, values: string[], name: string): string {
     throw new BadRequestException(`Invalid ${name}`);
   return value;
 }
-export function date(value: unknown): string {
-  const v = text(value, 'occurred_on', 10);
+export function date(value: unknown, name = 'occurred_on'): string {
+  const v = text(value, name, 10);
   const parsed = new Date(v + 'T00:00:00Z');
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
@@ -37,7 +37,7 @@ export function date(value: unknown): string {
     v > today ||
     v < '1900-01-01'
   )
-    throw new BadRequestException('Invalid occurred_on');
+    throw new BadRequestException(`Invalid ${name}`);
   return v;
 }
 export function pagination(data: Record<string, unknown>) {

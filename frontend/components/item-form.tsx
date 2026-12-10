@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCampus } from '@/lib/store';
 import { useResource } from '@/lib/use-resource';
@@ -35,10 +36,14 @@ export function ItemForm({
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [publishedId, setPublishedId] = useState<string>();
   const pending = useRef(false);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || publishedId || photoError) return;
     if (!draft.title.trim() || !draft.description.trim()) {
       setError('Enter a title and description.');
       return;
@@ -53,12 +58,27 @@ export function ItemForm({
         editId ? `/reports/${editId}` : '/reports',
         { method: editId ? 'PATCH' : 'POST', body },
       );
+      if (!editId) {
+        setPublishedId(report.id);
+        if (photos.length > 0) setUploading(true);
+        for (const photo of photos) {
+          const body = new FormData();
+          body.append('file', photo);
+          try {
+            await authorized(`/reports/${report.id}/images`, { method: 'POST', body });
+          } catch (cause) {
+            setError(`Your report was published. Upload could not be confirmed for ${photo.name}. ${apiError(cause)} Open the report to check which photos were saved and add any missing ones.`);
+            return;
+          }
+        }
+      }
       router.push(`/items/${report.id}`);
     } catch (cause) {
       setError(apiError(cause));
     } finally {
       pending.current = false;
       setSaving(false);
+      setUploading(false);
     }
   }
   if (catalogs.loading)
@@ -70,7 +90,7 @@ export function ItemForm({
       onSubmit={submit}
       className="card-base max-w-3xl space-y-6 p-6 sm:p-8"
     >
-      <fieldset disabled={saving} className="space-y-6">
+      <fieldset disabled={saving || !!publishedId} className="space-y-6">
         <label className="label-base">
           Report type
           <select
@@ -154,19 +174,53 @@ export function ItemForm({
             }
           />
         </label>
-        <p className="text-sm text-slate-500">
-          You can add up to three photos from the report details after saving.
-          Avoid including student numbers or private contact details.
-        </p>
-        {error && (
-          <p role="alert" className="text-rose-700">
-            {error}
-          </p>
+        {!editId && (
+          <div className="rounded-xl border border-dashed border-slate-300 p-5">
+            <label htmlFor="post-photos" className="label-base">Photos (optional)</label>
+            <input
+              id="post-photos"
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              aria-describedby="post-photos-hint"
+              aria-invalid={!!photoError}
+              className="mt-2 w-full text-sm"
+              onChange={(event) => {
+                const selected = Array.from(event.target.files ?? []);
+                const message = selected.length > 3
+                  ? 'Choose up to three photos.'
+                  : selected.some((file) =>
+                      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+                      file.size === 0 || file.size > 4 * 1024 * 1024,
+                    )
+                    ? 'Choose JPEG, PNG or WebP photos up to 4 MiB each.'
+                    : '';
+                setPhotoError(message);
+                setPhotos(message ? [] : selected);
+                if (message) event.target.value = '';
+              }}
+            />
+            <p id="post-photos-hint" className="mt-2 text-sm text-slate-500">
+              Up to three JPEG, PNG or WebP photos, 4 MiB each. Keep student numbers and private contact details out of photos.
+            </p>
+            {photoError && (
+              <p role="alert" className="mt-2 text-sm text-rose-700">
+                {photoError}{' '}
+                <button type="button" className="underline" onClick={() => setPhotoError('')}>
+                  Continue without photos
+                </button>
+              </p>
+            )}
+          </div>
         )}
-        <button disabled={saving} className="btn-primary" aria-busy={saving}>
-          {saving ? 'Saving...' : editId ? 'Save changes' : 'Publish report'}
-        </button>
+        {(!publishedId || saving) && (
+          <button disabled={saving || !!photoError} className="btn-primary" aria-busy={saving}>
+            {uploading ? 'Uploading photos...' : saving ? 'Saving...' : editId ? 'Save changes' : 'Publish report'}
+          </button>
+        )}
       </fieldset>
+      {error && <p role="alert" className="text-rose-700">{error}</p>}
+      {publishedId && error && <Link href={`/items/${publishedId}`} className="btn-primary">Open published report</Link>}
     </form>
   );
 }

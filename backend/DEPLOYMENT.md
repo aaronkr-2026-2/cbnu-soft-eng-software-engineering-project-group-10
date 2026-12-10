@@ -84,7 +84,13 @@ Keep credentials in the environment or pgpass, never in committed command files.
 Verify restoration before relying on a backup. Backups and TLS are operator tasks;
 this change does not claim they are already configured on a cloud account.
 
-GET /health/live checks the process; /health/ready checks database connectivity.
+GET /health/live checks the process; /health/ready checks database connectivity
+and the presence of the ten required application tables. It returns 503 when
+tables are missing. This is not a full schema, index or migration checksum check;
+always run the migration runner before startup.
+Unexpected 500 responses include a generated requestId. Search logs for that ID
+to find a safe diagnostic category (for example database_table_missing). Raw SQL,
+database messages, user input and credentials are not included in these logs.
 Graceful shutdown closes database pools and SSE connections. Logs omit raw SQL,
 request bodies, passwords and tokens. Monitor HTTP errors, storage, connections
 and CPU. Per-process rate limits are not distributed; use one instance initially.

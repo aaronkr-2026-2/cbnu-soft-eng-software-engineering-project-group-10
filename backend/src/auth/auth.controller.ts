@@ -7,7 +7,7 @@ import {
 } from './login-rate-limit.guard.js';
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(private readonly auth: AuthService) { }
   @Post('register') @UseGuards(SignupRateLimitGuard) register(
     @Body() body: unknown,
   ) {

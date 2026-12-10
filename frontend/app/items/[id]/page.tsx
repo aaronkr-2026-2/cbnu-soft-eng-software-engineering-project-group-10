@@ -5,9 +5,9 @@ import { useState, useRef } from 'react';
 import { useCampus } from '@/lib/store';
 import { useResource } from '@/lib/use-resource';
 import { useOwnership } from '@/lib/use-ownership';
-import type { Report, Conversation } from '@/lib/report-types';
+import type { Page, Report, Conversation } from '@/lib/report-types';
 import { apiError } from '@/services/api.service';
-import { KindBadge, RecoveryBadge } from '@/components/item-card';
+import { ItemCard, KindBadge, RecoveryBadge } from '@/components/item-card';
 import { ItemVisual } from '@/components/visual';
 import { ImageManager } from '@/components/image-manager';
 import { Loading, RequestError } from '@/components/request-state';
@@ -172,6 +172,40 @@ function Detail({ id }: { id: string }) {
           </aside>
         </div>
       )}
+      {item?.status === 'open' && <PossibleMatches item={item} />}
     </div>
+  );
+}
+
+function PossibleMatches({ item }: { item: Report }) {
+  const opposite = item.report_type === 'lost' ? 'found' : 'lost';
+  const filters = new URLSearchParams({
+    report_type: opposite,
+    status: 'open',
+    category_id: item.category.id,
+    [opposite === 'found' ? 'occurred_from' : 'occurred_to']: item.occurred_on,
+  });
+  const browseUrl = `/items?${filters}`;
+  filters.set('location_id', item.location.id);
+  filters.set('limit', '3');
+  const matches = useResource<Page<Report>>(`/reports?${filters}`);
+  return (
+    <section aria-labelledby="matches-heading" className="mt-10 space-y-4">
+      <h2 id="matches-heading" className="text-2xl font-bold">Possible matches</h2>
+      <p className="text-slate-600">
+        Open {opposite} reports in {item.category.name} at {item.location.name},
+        dated {opposite === 'found' ? 'on or after' : 'on or before'} {formatFullDate(item.occurred_on)}.
+      </p>
+      {matches.loading && <Loading label="Looking for possible matches..." />}
+      {matches.error && <RequestError message={matches.error} retry={matches.retry} />}
+      {matches.data && (matches.data.items.length ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {matches.data.items.map((match) => <ItemCard key={match.id} item={match} />)}
+        </div>
+      ) : <p>No matching reports at this location yet.</p>)}
+      <Link href={browseUrl} className="inline-block font-semibold text-blue-600">
+        Browse {opposite} reports across campus
+      </Link>
+    </section>
   );
 }

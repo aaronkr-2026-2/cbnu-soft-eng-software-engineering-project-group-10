@@ -119,11 +119,55 @@ test('public reports, filters, pagination and delayed responses', async ({
   await expect(page.getByRole('heading', { name: 'old result' })).toHaveCount(
     0,
   );
-  await page.getByLabel('Report type').selectOption('found');
+  await page.getByRole('link', { name: 'Found items' }).click();
   await expect(page).toHaveURL(/report_type=found/);
+  await expect(page.getByRole('link', { name: 'Found items' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL('/items?report_type=found');
+});
+test('occurrence dates persist, reset pagination and reject reversed ranges', async ({ page }) => {
+  await setup(page);
+  const requests: URL[] = [];
+  await page.route('http://localhost:3001/reports?**', (route) => {
+    requests.push(new URL(route.request().url()));
+    return route.fulfill({ json: { items: [report], next_cursor: 'opaque-cursor' } });
+  });
+  await page.goto('/items?occurred_from=2026-10-01&occurred_to=2026-10-28');
+  await expect(page.getByLabel('Occurred from')).toHaveValue('2026-10-01');
+  await expect(page.getByLabel('Occurred to')).toHaveValue('2026-10-28');
+  await page.getByRole('button', { name: 'Load more reports' }).click();
+  await expect.poll(() => requests.at(-1)?.searchParams.get('cursor')).toBe('opaque-cursor');
+  await page.getByLabel('Occurred from').fill('2026-10-02');
+  await expect.poll(() => requests.at(-1)?.searchParams.get('occurred_from')).toBe('2026-10-02');
+  expect(requests.at(-1)?.searchParams.has('cursor')).toBe(false);
+  await page.reload();
+  await expect(page.getByLabel('Occurred from')).toHaveValue('2026-10-02');
+  await expect(page.getByRole('heading', { name: report.title })).toBeVisible();
+  const count = requests.length;
+  await page.getByLabel('Occurred to').fill('2026-10-01');
+  await expect(page.getByRole('alert').filter({ hasText: 'From date must not' })).toBeVisible();
+  expect(requests.length).toBe(count);
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page).toHaveURL('/items');
+  await expect(page.getByLabel('Occurred from')).toHaveValue('');
+  await expect(page.getByLabel('Occurred to')).toHaveValue('');
+  await expect(page.getByRole('heading', { name: report.title })).toBeVisible();
 });
+
+test('My posts searches only the signed-in account and clears filters', async ({ page }) => {
+  await setup(page);
+  await login(page);
+  const filtered = page.waitForRequest((req) => {
+    const url = new URL(req.url());
+    return url.pathname === '/me/reports' && url.searchParams.get('status') === 'open';
+  });
+  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('open');
+  expect((await filtered).headers().authorization).toBe('Bearer test-token');
+  await expect(page.getByText('Try another keyword or clear the filters.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByText('Your published reports will appear here.')).toBeVisible();
+});
+
 test('network error retries and empty results are distinct', async ({
   page,
 }) => {
@@ -136,7 +180,7 @@ test('network error retries and empty results are distinct', async ({
   );
   await page.goto('/items');
   await expect(
-    page.getByRole('alert').filter({ hasText: 'Cannot connect' }),
+    page.getByRole('alert').filter({ hasText: 'Cannot reach' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(
@@ -331,3 +375,34 @@ test('reconnect recovers more than one page of missed messages without duplicate
     page.getByRole('list', { name: 'Messages' }).getByRole('listitem'),
   ).toHaveCount(56);
 });
+
+for (const source of ['lost', 'found'] as const) {
+  test(`Possible matches for a ${source} report`, async ({ page }) => {
+    await setup(page);
+    const opposite = source === 'lost' ? 'found' : 'lost';
+    const dateKey = source === 'lost' ? 'occurred_from' : 'occurred_to';
+    await page.route('http://localhost:3001/reports/' + id, (route) =>
+      route.fulfill({ json: { ...report, report_type: source } }),
+    );
+    await page.route('http://localhost:3001/reports?**', (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      expect(Object.fromEntries(query)).toEqual({
+        report_type: opposite, status: 'open', category_id: category.id,
+        location_id: location.id, [dateKey]: report.occurred_on, limit: '3',
+      });
+      return route.fulfill({ json: {
+        items: source === 'lost' ? [{ ...report, id: room, report_type: opposite, title: 'Headphones at the library' }] : [],
+        next_cursor: null,
+      } });
+    });
+    await page.goto('/items/' + id);
+    const matches = page.getByRole('region', { name: 'Possible matches' });
+    if (source === 'lost') {
+      await expect(matches.getByRole('link', { name: /Headphones at the library/ })).toHaveAttribute('href', '/items/' + room);
+    } else {
+      await expect(matches.getByText('No matching reports at this location yet.')).toBeVisible();
+    }
+    const broad = matches.getByRole('link', { name: /across campus/ });
+    await expect(broad).toHaveAttribute('href', `/items?report_type=${opposite}&status=open&category_id=${category.id}&${dateKey}=${report.occurred_on}`);
+  });
+}
