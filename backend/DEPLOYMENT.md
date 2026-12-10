@@ -1,10 +1,21 @@
 ﻿# Backend deployment (free demo first)
 
+## Showcase data
+
+From backend/, run `npm run seed:demo` to add 500 fictional Lost reports and
+500 fictional Found reports with photos to the local database. Repeating the
+command skips the same reports.
+
+For a hosted demo database, apply migrations first. Set
+`CAMPUSFIND_DEMO_DATABASE_URL` in your shell to the intended PostgreSQL
+connection string, then run `npm run seed:demo -- --cloud`. Clear the shell
+variable afterward. This command runs separately from normal deployments.
+
 The default recommendation for a zero-budget demo is Render Free for the API
 and Neon Free for PostgreSQL. No cloud resources have been created by this change.
 Free limits can change: review the provider dashboard before provisioning.
 Render's free API can sleep after 15 idle minutes. Neon free storage/compute is
-limited; keep demo data small. Run seeds and benchmarks locally, not on free cloud.
+limited; keep demo data small. Run benchmark seeds and load tests locally.
 Do not use Render Free Postgres for a long-lived project: it expires after 30 days.
 
 Sources checked October 30, 2026:

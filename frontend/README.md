@@ -23,6 +23,10 @@ use the reviewed Tung implementation until the branches are merged.
 
 ## Available flows
 
+The showcase dataset contains 500 Lost and 500 Found reports with photos. It
+lives in the PostgreSQL database used by the API. The backend seed instructions
+are in the [Group 10 deployment guide](https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-10/blob/main/backend/DEPLOYMENT.md#showcase-data).
+
 - Register, login, profile and logout against the real account API.
 - Public report cards and direct detail links, with loading/error/empty states.
 - Keyword search (350 ms debounce), type/status/category/location filters and
