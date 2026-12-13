@@ -1,38 +1,50 @@
-# PRODUCT VISION
+# CampusFind
 
-CampusFind aims to provide university students with a simple, centralized, and reliable platform for reporting and recovering lost belongings on campus.
+A lost-and-found service for Chungbuk National University. Browse reports, filter by place and date, compare possible matches and contact a finder privately.
 
-Instead of relying on scattered information from KakaoTalk groups, social media, university communities, or physical notice boards, CampusFind brings lost-and-found information into one searchable system.
+[Open CampusFind](https://campusfinding.vercel.app/) | [API readiness](https://cbnu-soft-eng-software-engineering.onrender.com/health/ready) | [Documentation](docs/README.md)
 
-The product is designed to help students quickly:
+## Run locally
 
-- Report lost or found items
-- Search existing lost-and-found posts
-- Filter items by status, category, and location
-- View detailed information about an item
-- Contact the owner or finder
-- Mark an item as recovered once it has been returned
+Install Node.js 24 with npm and start PostgreSQL 17. Start in the repository root. The example uses PowerShell and PostgreSQL command-line tools. On macOS or Linux use `cp` in place of `Copy-Item`.
 
-The long-term vision of CampusFind is to become a practical campus service that reduces the time and effort required to recover lost belongings while encouraging cooperation among students and university staff.
+Create an empty database using a role that can create schemas and tables. For a first installation run:
 
-In future versions, CampusFind may also provide an intelligent matching system that suggests possible matches between lost and found posts based on item category, location, date, and keywords.
+```powershell
+createdb -U postgres -h 127.0.0.1 campusfind
+cd backend
+npm ci
+Copy-Item .env.example .env
+```
 
-# software-project
+Edit `backend/.env`. Set `DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@127.0.0.1:5432/campusfind` with your role and URL-encoded password. Keep the other defaults. In the same terminal run:
 
-Team Software Engineering Projects
+```sh
+npm run db:migrate
+npm run start:dev
+```
 
-Collect all your software engineering project files, resources, etc here.
+Check that http://127.0.0.1:3001/health/ready returns `{"status":"ok"}`. Open a second terminal in the repository root:
 
-## Sprint planning
+```sh
+cd frontend
+npm ci
+npm run dev
+```
 
-See [Sprint 01](SPRINT_01.md) for the current diagnosis, prioritized GitHub Issues, one-week scope, acceptance checks, task estimates and Definition of Done.
+Open http://localhost:3000. If localhost resolves to IPv6 only, set `NEXT_PUBLIC_API_URL=http://127.0.0.1:3001` in `frontend/.env.local` and restart Next.js.
 
-## Current implementation
+Register a fictional student, sign in and post a lost item. Search for its title under Browse items. Use another account in a private browser window to start a conversation. In the original window, open My posts and mark the item recovered. Stop both servers with Ctrl+C.
 
-The frontend includes a lost-and-found homepage and integrated routes for browsing/filtering items, item details, demo login/registration, creating/editing posts, recovery status, my posts, and profile settings. These screens share sample data and browser localStorage; they are not connected to the backend yet. The NestJS backend provides PostgreSQL-backed registration, email/password login, bearer sessions, logout, and a tasks demo. The `/tasks` screen uses this backend API; the listing screens still use their separate local demo session. See [backend setup](backend/README.md). See [frontend setup and demo flow](frontend/README.md).
+## Team
 
-## Project documents
+- Mai Van Tan Thanh (TanThanh1603) — frontend and integration
+- Phan Luu Tung (titung77) — backend and PostgreSQL
 
-- [Project scope and intended MVP](Project.md)
-- [Sprint 01 plan and issue links](SPRINT_01.md)
-- [AI collaboration log](AI_LOG.md)
+## License
+
+The contributors reserve rights to the original project. See [LICENSE](LICENSE).
+
+## AI use
+
+The team used ChatGPT and Codex for planning, implementation, debugging, tests and documentation. The [collaboration log](AI_LOG.md) records decisions, corrections and verification limits.

@@ -53,7 +53,7 @@ Every time you update your project, please make a note of what you did in the `A
 
 ---
 
-## [Milestone name] — [Date]
+## Product pitch, MVP and first homepage — original date unrecorded
 **Tool(s) used:**
 **What I asked for:**
 **What I kept as-is:**
@@ -238,3 +238,24 @@ skipped. The new date-filter scenario verifies URL restoration, clearing,
 pagination reset and blocking reversed ranges. Runtime npm audit reports zero
 vulnerabilities; npm install still reports seven moderate findings in development
 dependencies. No commit, push or deployment was performed.
+
+## Personal filters and possible matches — retrospective, 2026-12-13
+
+**Tool and request:** Codex helped compare lost-and-found workflows and extend report discovery. The implementation reused authenticated personal filters and public queries for opposite-type reports. It kept the campus-wide fallback and left ownership verification to users.
+
+**Correction:** The initial browser test timed out locating the status field. Selecting the combobox by accessible role and name fixed the test. Mocked results exercise the query rules, not the accuracy of real-world matches.
+
+## Final submission milestones — 2026-12-13
+
+**Tool and request:** Codex compared the course PDF against main at 2dc3472. The entries below describe this repository pass. Earlier entries document the original work where available.
+
+| Milestone | Kept, corrected or deferred |
+| --- | --- |
+| Weeks 2–5, product and process | Preserved the original sprint and personas, linked the issue board and added acceptance checks. Corrected the solo description in the current overview using the final presentation and commit history. |
+| Weeks 6–8, architecture and deployment | Traced browser, API and database boundaries. Documented the Docker startup fix after a quoted command failed with exit 127. Checked the public homepage and readiness endpoint. |
+| Weeks 9–10, security and style | Inspected session handling, origin checks and request limits. Kept the existing ESLint and Oxlint configurations. Recorded remaining risks separately from implemented controls. |
+| Week 11, tests and review | Added calendar and cursor regression tests. Checked the feedback PR and recorded the missing peer review. Local inspection cannot supply a teammate's approval. |
+| Week 12, handoff and CI | Replaced stale mock-only setup instructions, linked API references, recorded two decisions and added CI and a PR template. The hosted workflow still needs a run on main. |
+| Week 13, licensing | Preserved the existing restrictive position pending a team decision on granting reuse rights. |
+
+**Verification:** Both builds and linters passed locally. Backend checks passed (34 unit, 1 HTTP and 22 integration checks using temporary PostgreSQL). All 3 root tests and 26 frontend checks passed. The browser run used mocked APIs and parser tests. No live account was created.
